@@ -269,7 +269,7 @@ const { driverManifests, listKinds } = await load('lib/drivers/index.js')
   check('dispatch 走 tcp', (await probeConnection(tcpConn, 3000)).detail.includes('端口可达'))
 
   // ---------- store ----------
-  const { applyConnectionChange, applyImport, draftConnection, exportPayload } = await load('lib/store.js')
+  const { applyConnectionChange, applyImport, draftConnection, exportPayload, redactSecrets } = await load('lib/store.js')
   const added = applyConnectionChange(config, {
     action: 'add',
     name: 'cache2',
@@ -388,6 +388,41 @@ const { driverManifests, listKinds } = await load('lib/drivers/index.js')
 
   // ---------- 面板接口 ----------
   const { createApiHandler, API_PREFIX } = await load('lib/api.js')
+const { rejectReason } = await load('lib/access.js')
+
+{
+  const bare = { headers: { host: '127.0.0.1:1234' } }
+  check('面板接口拒绝无凭据的裸请求', typeof rejectReason(bare) === 'string', rejectReason(bare))
+  check(
+    '面板接口放行带 x-wsconn 的请求',
+    rejectReason({ headers: { host: '127.0.0.1:1234', 'x-wsconn': '1' } }) === undefined,
+  )
+  check(
+    '面板接口放行带宿主会话 cookie 的请求',
+    rejectReason({ headers: { host: 'localhost:1234', cookie: 'dsh_session=abc' } }) === undefined,
+  )
+  check(
+    '面板接口拒绝跨站 Origin',
+    typeof rejectReason({ headers: { host: '127.0.0.1:1', 'x-wsconn': '1', origin: 'http://evil.com' } }) === 'string',
+  )
+  check(
+    '面板接口拒绝外网 Host',
+    typeof rejectReason({ headers: { host: '10.0.0.5:1234', 'x-wsconn': '1' } }) === 'string',
+  )
+  check('relaxedAccess 时全放行', rejectReason(bare, { relaxed: true }) === undefined)
+}
+
+{
+  const payload = { version: 1, connections: [{ name: 'pg', password: 'secret', token: 't', host: 'h' }] }
+  const redacted = redactSecrets(payload)
+  check(
+    '导出脱敏去掉密码与 token',
+    redacted.connections[0].password === undefined &&
+      redacted.connections[0].token === undefined &&
+      redacted.connections[0].hasPassword === true,
+    JSON.stringify(redacted.connections[0]),
+  )
+}
   function callApi(handler, method, route, body) {
     return new Promise((resolve) => {
       const listeners = {}
@@ -421,7 +456,7 @@ const { driverManifests, listKinds } = await load('lib/drivers/index.js')
     })
   }
 
-  const readHandler = createApiHandler({ fiber: {}, get: () => undefined }, normalizeConfig(config))
+  const readHandler = createApiHandler({ fiber: {}, get: () => undefined }, normalizeConfig(config), { relaxedAccess: true })
   const stateResponse = await callApi(readHandler, 'GET', '/state')
   const statePayload = JSON.parse(stateResponse.body)
   check('API /state 200', stateResponse.statusCode === 200)
@@ -469,7 +504,7 @@ const { driverManifests, listKinds } = await load('lib/drivers/index.js')
         ? { edit: async (_entry, change) => { persisted = change(liveConfig); liveConfig = persisted } }
         : undefined,
   }
-  const writeHandler = createApiHandler(writeCtx, normalizeConfig(config))
+  const writeHandler = createApiHandler(writeCtx, normalizeConfig(config), { relaxedAccess: true })
   const saveResponse = await callApi(writeHandler, 'POST', '/connection', {
     action: 'add',
     name: 'pg1',

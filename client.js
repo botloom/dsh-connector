@@ -543,7 +543,7 @@ window.__ModuleLoader__.load({
 
     async function request(path, init) {
       const response = await fetch(API + path, {
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-wsconn': '1' },
         ...init,
       })
       const raw = await response.text()
@@ -1706,7 +1706,10 @@ window.__ModuleLoader__.load({
 
       const exportConfig = useCallback(async () => {
         try {
-          const response = await fetch('/wsconn/api/export')
+          if (!window.confirm('导出的 JSON 会包含所有连接的明文密码，请确保存到安全位置。继续？')) return
+          const response = await fetch('/wsconn/api/export?includeSecrets=1', {
+            headers: { 'x-wsconn': '1' },
+          })
           const payload = await response.json()
           if (!response.ok) throw new Error(payload?.error ?? `导出失败（${response.status}）`)
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
