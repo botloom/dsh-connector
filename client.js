@@ -1438,7 +1438,7 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'wsc-section' },
           h('div', { className: 'wsc-section-title' }, t('kind')),
-          ['agent', 'database', 'cache', 'server', 'api', 'search', 'message', 'other'].map((categoryKey) => {
+          ['agent', 'database', 'cache', 'queue', 'server', 'api', 'search', 'message', 'other'].map((categoryKey) => {
             const items = kinds.filter((item) => {
               const key = typeof item.category === 'string' ? item.category : 'other'
               return (CATEGORY[key] === undefined ? 'other' : key) === categoryKey
