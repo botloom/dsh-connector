@@ -124,6 +124,27 @@ async function main() {
 
   // ---------- 配置 ----------
   const { normalizeConfig, resolveConnection, describeConnection, normalizeConnection } = await load('lib/config.js')
+
+const { driverManifests, listKinds } = await load('lib/drivers/index.js')
+{
+  const kinds = listKinds()
+  const kafkaManifest = driverManifests().find((item) => item.kind === 'kafka')
+  check('kafka 驱动已注册', kinds.includes('kafka'), kinds.join('/'))
+  check(
+    'kafka 驱动有 5 个动作',
+    kafkaManifest !== undefined && kafkaManifest.actions.length === 5,
+    JSON.stringify(kafkaManifest?.actions.map((action) => action.id)),
+  )
+  check(
+    'kafka 走 SSH 隧道字段',
+    kafkaManifest !== undefined && kafkaManifest.fields.some((field) => field.name === 'tunnelSsh'),
+    JSON.stringify(kafkaManifest?.fields.map((field) => field.name)),
+  )
+  check(
+    'kafka 默认只读',
+    kafkaManifest !== undefined && kafkaManifest.fields.some((field) => field.name === 'allowWrite'),
+  )
+}
   const state = normalizeConfig(config)
   check('配置无 warning', state.warnings.length === 0, state.warnings.join(' | '))
   check('连接池大小', state.connections.length === 6, `${state.connections.length}`)

@@ -206,6 +206,7 @@ window.__ModuleLoader__.load({
       api: { label: '接口', icon: 'globe', tint: '#5e5ce6' },
       search: { label: '搜索', icon: 'wave', tint: '#ff9f0a' },
       message: { label: '消息', icon: 'chat', tint: '#bf5af2' },
+      queue: { label: '消息队列', icon: 'layers', tint: '#ff9f0a' },
       agent: { label: 'DSH 节点', icon: 'plug', tint: '#00c7be' },
       other: { label: '其它', icon: 'layers', tint: '#8e8e93' },
     }
@@ -225,6 +226,7 @@ window.__ModuleLoader__.load({
       slack: 'chat',
       telegram: 'send',
       webhook: 'globe',
+      kafka: 'layers',
     }
 
     function categoryOf(manifest) {

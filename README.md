@@ -22,7 +22,7 @@
 
 - **数据库连接可以不填库名**：只填 host/port/账号，调用时再由智能体传 `database`
 - **SSH 直接用账号密码**（和 Xshell 一样），不再依赖本机 OpenSSH；也支持私钥 + 私钥口令
-- 「新建连接」按类型给出表单（当前 14 种，见下文「内置驱动清单」）
+- 「新建连接」按类型给出表单（当前 17 种，见下文「内置驱动清单」）
 - 连接里的密码 / Token 不会回显：详情只显示「已配置」或环境变量名，编辑时留空表示不修改
 - 连接是全局的：换任何会话、任何目录，看到的都是这一份清单
 
@@ -257,8 +257,20 @@ Host 侧已经改成**驱动注册表**：新增一种连接类型 = 加一个�
 | `slack` | Slack Webhook | message | `send`(text) |
 | `telegram` | Telegram Bot | message | `send`(text) |
 | `webhook` | 通用 Webhook | api | `request` · `send`（别名） |
+| `jenkins` | Jenkins | server | `jobs` · `job`(job) · `build`(job/params/waitMs) · `log`(job/build/lines) · `queue` |
+| `kafka` | Kafka | queue | `topics` · `describe`(topic) · `peek`(topic/limit/fromBeginning) · `groups` · `produce`(topic/key/value) |
+| `dsh` | DSH 节点 | agent | `peers` · `send`(to/text/sessionId) · `wait`(taskId/timeoutMs) |
 
 消息类驱动的 `probe()` 只做 URL 可达性探测（GET / HEAD），**不会真的往群里发消息**。
+
+### Kafka 的两个坑
+
+1. **advertised.listeners 是 localhost**：内网 broker 常见
+   `advertised.listeners=PLAINTEXT://localhost:9092`，外部客户端拿到这个地址必然连不上
+   （日志里会看到反复连 `localhost:9092` 失败）。连接里配 **SSH 隧道连接** +
+   **隧道本地端口**（一般就是 9092），驱动会在本机开同端口，经 SSH 转发到 broker。
+2. **默认只读**：`produce` 需要连接显式 `allowWrite: true`，否则直接拒绝；`peek` 用临时
+   groupId 只读不提交，不会影响业务消费组位点。
 
 ### 本轮新增 / 改动的文件
 

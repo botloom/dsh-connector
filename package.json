@@ -1,6 +1,6 @@
 {
   "name": "@local/ws-connections",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "description": "DSH 连接器：数据库、Redis、SSH、HTTP、TCP、消息机器人和其他 DSH 节点，配成一个全局连接池，模型用工具直接调用。",
@@ -22,6 +22,7 @@
     "node_modules"
   ],
   "dependencies": {
+    "kafkajs": "^2.2.4",
     "mysql2": "^3.24.0",
     "pg": "^8.23.0",
     "ssh2": "^1.17.0"
