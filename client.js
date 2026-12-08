@@ -211,6 +211,9 @@ window.__ModuleLoader__.load({
       other: { label: '其它', icon: 'layers', tint: '#8e8e93' },
     }
 
+    // 面板里分类的展示顺序：表单的类型网格和侧边栏分组都读这一份
+    const CATEGORY_ORDER = ['agent', 'database', 'cache', 'queue', 'server', 'search', 'api', 'message', 'other']
+
     const KIND_ICON = {
       postgres: 'database',
       mysql: 'database',
@@ -1438,7 +1441,7 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'wsc-section' },
           h('div', { className: 'wsc-section-title' }, t('kind')),
-          ['agent', 'database', 'cache', 'queue', 'server', 'api', 'search', 'message', 'other'].map((categoryKey) => {
+          CATEGORY_ORDER.map((categoryKey) => {
             const items = kinds.filter((item) => {
               const key = typeof item.category === 'string' ? item.category : 'other'
               return (CATEGORY[key] === undefined ? 'other' : key) === categoryKey
@@ -1812,7 +1815,7 @@ window.__ModuleLoader__.load({
           if (!map.has(key)) map.set(key, [])
           map.get(key).push(conn)
         }
-        const order = ['agent', 'database', 'cache', 'server', 'search', 'api', 'message', 'other']
+        const order = CATEGORY_ORDER
         return order.filter((key) => map.has(key)).map((key) => ({ key, items: map.get(key) }))
       }, [filtered, kinds])
 
