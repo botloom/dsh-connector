@@ -308,6 +308,41 @@ window.__ModuleLoader__.load({
   animation:wsc-peer-in .2s var(--wsc-ease);}
   .wsc-multica-card:hover{border-color:${T.accent};}
   .wsc-multica-hint{margin-top:6px;font-size:10.5px;color:${T.accent};}
+  /* ---- Apple 风格会话选择器 ---- */
+  .wsc-picker{position:relative;}
+  .wsc-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;height:38px;
+  padding:0 12px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--wsc-hair);background:var(--dsw-alias-bg-layer-2,rgba(120,120,128,.1));
+  color:var(--dsw-alias-label-primary,#1d1d1f);font:inherit;font-size:13.5px;
+  letter-spacing:-.01em;transition:border-color .15s ease, background .15s ease;}
+  .wsc-picker-trigger[data-open="true"]{border-color:#0a84ff;background:var(--dsw-alias-bg-layer-1,#fff);}
+  .wsc-picker-value{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .wsc-picker-caret{width:0;height:0;flex-shrink:0;border-left:4px solid transparent;
+  border-right:4px solid transparent;border-top:5px solid #8e8e93;}
+  .wsc-picker-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:10;
+  border-radius:12px;overflow:hidden;
+  background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--wsc-hair);
+  box-shadow:0 16px 40px -8px rgba(0,0,0,.34),0 2px 8px rgba(0,0,0,.12);
+  animation:wsc-menu-in .16s cubic-bezier(.32,.72,0,1);}
+  @keyframes wsc-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .wsc-picker-search{padding:8px;border-bottom:1px solid var(--wsc-hair);}
+  .wsc-picker-search input{width:100%;height:30px;padding:0 10px;border-radius:8px;
+  border:1px solid var(--wsc-hair);background:var(--dsw-alias-bg-layer-2,rgba(120,120,128,.1));
+  color:inherit;font:inherit;font-size:13px;outline:none;}
+  .wsc-picker-search input:focus{border-color:#0a84ff;}
+  .wsc-picker-list{max-height:220px;overflow-y:auto;padding:4px;}
+  .wsc-picker-item{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;
+  padding:7px 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;
+  color:var(--dsw-alias-label-primary,#1d1d1f);font:inherit;transition:background .12s ease;}
+  .wsc-picker-item:hover{background:rgba(120,120,128,.14);}
+  .wsc-picker-item[data-on="true"]{background:rgba(10,132,255,.14);color:#0a84ff;}
+  .wsc-picker-item-title{font-size:13px;letter-spacing:-.01em;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;}
+  .wsc-picker-item-meta{font-size:10.5px;color:var(--dsw-alias-label-secondary,#6e6e73);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .wsc-picker-empty{padding:14px 10px;text-align:center;font-size:12px;
+  color:var(--dsw-alias-label-secondary,#6e6e73);}
+
   /* ---- Apple 风格弹窗 ---- */
   .wsc-mask{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.38);
   -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
@@ -2179,6 +2214,89 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Apple 风格的可搜索会话选择器（替代原生 select） */
+    function SessionPicker({ value, sessions, onChange }) {
+      const [open, setOpen] = useState(false)
+      const [keyword, setKeyword] = useState('')
+      const boxRef = useRef(null)
+
+      const current = sessions.find((item) => item.sessionId === value)
+      const shown = useMemo(() => {
+        const text = keyword.trim().toLowerCase()
+        const base = text === '' ? sessions : sessions.filter((item) => `${item.title} ${item.cwd}`.toLowerCase().includes(text))
+        return base.slice(0, 60)
+      }, [sessions, keyword])
+
+      useEffect(() => {
+        if (!open) return undefined
+        const onDown = (event) => {
+          if (boxRef.current !== null && !boxRef.current.contains(event.target)) setOpen(false)
+        }
+        document.addEventListener('mousedown', onDown)
+        return () => document.removeEventListener('mousedown', onDown)
+      }, [open])
+
+      return h(
+        'div',
+        { className: 'wsc-picker', ref: boxRef },
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'wsc-picker-trigger',
+            'data-open': open ? 'true' : 'false',
+            onClick: () => setOpen((prev) => !prev),
+          },
+          h('span', { className: 'wsc-picker-value' }, current ? current.title || '(无标题)' : '默认会话'),
+          h('span', { className: 'wsc-picker-caret' }),
+        ),
+        open
+          ? h(
+              'div',
+              { className: 'wsc-picker-menu' },
+              h(
+                'div',
+                { className: 'wsc-picker-search' },
+                h('input', {
+                  autoFocus: true,
+                  value: keyword,
+                  placeholder: '搜索会话…',
+                  onChange: (event) => setKeyword(event.target.value),
+                }),
+              ),
+              h(
+                'div',
+                { className: 'wsc-picker-list' },
+                shown.length === 0
+                  ? h('div', { className: 'wsc-picker-empty' }, '没有匹配的会话')
+                  : shown.map((item) =>
+                      h(
+                        'button',
+                        {
+                          key: item.sessionId,
+                          type: 'button',
+                          className: 'wsc-picker-item',
+                          'data-on': item.sessionId === value ? 'true' : 'false',
+                          onClick: () => {
+                            onChange(item.sessionId)
+                            setOpen(false)
+                            setKeyword('')
+                          },
+                        },
+                        h('span', { className: 'wsc-picker-item-title' }, item.title || '(无标题)'),
+                        h(
+                          'span',
+                          { className: 'wsc-picker-item-meta' },
+                          `${item.cwd ?? ''}${item.running === true ? ' · 运行中' : ''}`,
+                        ),
+                      ),
+                    ),
+              ),
+            )
+          : null,
+      )
+    }
+
     function MulticaToasts() {
       const [items, setItems] = useState([])
       const [busy, setBusy] = useState(null)
@@ -2256,7 +2374,7 @@ window.__ModuleLoader__.load({
             /* 静默 */
           }
         }
-        const timer = setInterval(tick, 15000)
+        const timer = setInterval(tick, 3000)
         tick()
         return () => {
           alive = false
@@ -2352,22 +2470,11 @@ window.__ModuleLoader__.load({
                     'div',
                     { className: 'wsc-modal-field' },
                     h('div', { className: 'wsc-modal-field-label' }, '分配到会话'),
-                    h(
-                      'select',
-                      {
-                        className: 'wsc-modal-select',
-                        value: target,
-                        onChange: (event) => setTarget(event.target.value),
-                      },
-                      h('option', { value: '' }, '默认会话'),
-                      sessions.map((item) =>
-                        h(
-                          'option',
-                          { key: item.sessionId, value: item.sessionId },
-                          item.title || '(无标题)',
-                        ),
-                      ),
-                    ),
+                    h(SessionPicker, {
+                      value: target,
+                      sessions,
+                      onChange: (next) => setTarget(next),
+                    }),
                   ),
                   detail.error ? h('div', { className: 'wsc-modal-error' }, detail.error) : null,
                 ),
