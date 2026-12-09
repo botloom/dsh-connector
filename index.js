@@ -21,6 +21,7 @@ import {
 import { formatDuration, oneLine } from './lib/format.js'
 import { probeConnection } from './lib/connectors/index.js'
 import { driverManifests, getDriver, listDrivers, loadExternalDrivers } from './lib/drivers/index.js'
+import { listMyOpenIssues } from './lib/drivers/multica.js'
 import { API_PREFIX, createApiHandler } from './lib/api.js'
 import { applyImport, editConfig, editConnection, exportPayload } from './lib/store.js'
 import {
@@ -42,6 +43,7 @@ import {
   sendTask,
   startPeerLoop,
 } from './lib/peer.js'
+import { deliverTask, startMulticaLoop } from './lib/multica.js'
 
 export const name = 'ws-connections'
 /** 只要 Host 的 tools 服务。 */
@@ -582,6 +584,44 @@ export async function apply(ctx, config = {}) {
     if (state.peerEvents.length > 50) state.peerEvents.splice(0, state.peerEvents.length - 50)
   }
 
+  // ---------- Multica：把派给我的任务拉进会话 ----------
+  state.multicaEvents = []
+  state.multicaSeen = new Set()
+  let multicaEventSeq = Date.now()
+  const pushMulticaEvent = (event) => {
+    multicaEventSeq += 1
+    state.multicaEvents.push({
+      id: multicaEventSeq,
+      at: event.at ?? Date.now(),
+      kind: event.kind,
+      taskId: event.taskId,
+      identifier: event.identifier,
+      title: `${event.title ?? ''}`.slice(0, 120),
+      due: event.due ?? '',
+      description: `${event.description ?? ''}`.slice(0, 4000),
+    })
+    if (state.multicaEvents.length > 50) state.multicaEvents.splice(0, state.multicaEvents.length - 50)
+  }
+
+  const multicaConnection = state.connections.find((item) => item.kind === 'multica' && item.disabled !== true)
+  if (multicaConnection !== undefined) {
+    ctx.effect(() => {
+      const stop = startMulticaLoop({
+        ctx,
+        connection: multicaConnection,
+        state,
+        config: {
+          pollMs: Number(multicaConnection.pollMs) || 60000,
+          sessionId: typeof multicaConnection.sessionId === 'string' ? multicaConnection.sessionId : '',
+        },
+        log,
+        onEvent: pushMulticaEvent,
+      })
+      log('info', `Multica「${multicaConnection.name}」已接入，定时查派给我的任务`)
+      return () => stop?.()
+    })
+  }
+
   if (peerReady) {
     ctx.effect(() => {
       let stop
@@ -1014,9 +1054,45 @@ export async function apply(ctx, config = {}) {
     }
   }
 
+  const multicaFindIssue = async (taskId) => {
+    const issues = await listMyOpenIssues(multicaConnection, {})
+    return issues.find((issue) => issue.id === taskId)
+  }
+
+  const multicaOpen = async (body) => {
+    try {
+      if (multicaConnection === undefined) return { ok: false, error: '没有可用的 Multica 连接' }
+      const taskId = typeof body?.taskId === 'string' ? body.taskId : ''
+      if (taskId === '') return { ok: false, error: 'taskId 不能为空' }
+      const issue = await multicaFindIssue(taskId)
+      if (issue === undefined) return { ok: false, error: '任务已不存在或已完成' }
+      const delivered = await deliverTask(ctx, issue, {
+        sessionId: typeof multicaConnection.sessionId === 'string' ? multicaConnection.sessionId : '',
+      })
+      let note = ''
+      if (multicaConnection.allowWrite === true && issue.status_category === 'todo') {
+        try {
+          await getDriver('multica').call(multicaConnection, 'status', { issue: issue.identifier, status: 'in_progress' }, {})
+          note = '，已标记进行中'
+        } catch (error) {
+          note = `，改状态失败：${error?.message ?? error}`
+        }
+      }
+      return { ok: true, sessionId: delivered.sessionId, note }
+    } catch (error) {
+      return { ok: false, error: `${error?.message ?? error}` }
+    }
+  }
+
+  const multicaDismiss = async (body) => {
+    const taskId = typeof body?.taskId === 'string' ? body.taskId : ''
+    if (taskId !== '' && state.multicaSeen instanceof Set) state.multicaSeen.add(taskId)
+    return { ok: true }
+  }
+
   const registerApi = (server) => {
     if (server === undefined || server === null) return
-    const handler = createApiHandler(ctx, state, { peerSnapshot, peerOps })
+    const handler = createApiHandler(ctx, state, { peerSnapshot, peerOps, multicaOpen, multicaDismiss })
     ctx.effect(() => server.register({ kind: 'prefix', path: API_PREFIX, handler }))
   }
 

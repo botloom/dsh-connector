@@ -230,6 +230,7 @@ window.__ModuleLoader__.load({
       telegram: 'send',
       webhook: 'globe',
       kafka: 'layers',
+        multica: 'chat',
     }
 
     function categoryOf(manifest) {
@@ -297,6 +298,19 @@ window.__ModuleLoader__.load({
   .wsc-peer-btn[data-tone="ok"]{border-color:${T.ok};color:${T.ok};}
   .wsc-peer-btn[data-tone="ok"]:hover{background:rgba(52,199,89,.1);}
   .wsc-peer-btn:disabled{opacity:.55;cursor:default;}
+  .wsc-multica-wrap{position:fixed;right:20px;bottom:20px;z-index:2147483100;display:flex;
+  flex-direction:column;gap:8px;pointer-events:auto;max-width:360px;}
+  .wsc-multica-card{border:1px solid var(--wsc-hair);border-radius:12px;background:${T.layer1};
+  box-shadow:0 10px 30px rgba(0,0,0,.28);padding:12px 14px;font-size:12.5px;line-height:1.6;
+  animation:wsc-peer-in .2s var(--wsc-ease);}
+  .wsc-multica-head{display:flex;align-items:baseline;gap:8px;}
+  .wsc-multica-title{font-weight:600;}
+  .wsc-multica-id{margin-left:auto;font-size:11px;color:${T.accent};font-family:ui-monospace,monospace;}
+  .wsc-multica-body{margin-top:6px;word-break:break-all;}
+  .wsc-multica-done{margin-top:4px;font-size:11px;color:#34c759;}
+  .wsc-multica-due{margin-top:2px;font-size:11px;color:${T.dim};}
+  .wsc-multica-actions{display:flex;gap:6px;margin-top:8px;}
+
   @keyframes wsc-peer-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
       @keyframes wsc-rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
@@ -2111,6 +2125,109 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function MulticaToasts() {
+      const [items, setItems] = useState([])
+      const [busy, setBusy] = useState(null)
+
+      const remove = (taskId) => setItems((prev) => prev.filter((item) => item.taskId !== taskId))
+
+      const decide = async (item, action) => {
+        setBusy(item.taskId)
+        try {
+          const result = await post(`/multica/${action}`, { taskId: item.taskId })
+          if (action === 'open' && result?.ok !== true) {
+            throw new Error(result?.error ?? '打开失败')
+          }
+          setItems((prev) =>
+            action === 'open'
+              ? prev.map((entry) =>
+                  entry.taskId === item.taskId
+                    ? { ...entry, done: `已投递到会话${result?.note ?? ''}` }
+                    : entry,
+                )
+              : prev.filter((entry) => entry.taskId !== item.taskId),
+          )
+          if (action === 'open') setTimeout(() => remove(item.taskId), 2500)
+        } catch {
+          /* 失败就留着，等用户再点 */
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      useEffect(() => {
+        let alive = true
+        let cursor = 0
+        const tick = async () => {
+          try {
+            const data = await request(`/multica/events?since=${cursor}`)
+            if (!alive || !Array.isArray(data?.events) || data.events.length === 0) return
+            cursor = typeof data.cursor === 'number' ? data.cursor : cursor
+            setItems((prev) => {
+              const known = new Set(prev.map((item) => item.taskId))
+              const fresh = data.events.filter((event) => event.kind === 'task' && !known.has(event.taskId))
+              return [...prev, ...fresh].slice(-3)
+            })
+          } catch {
+            /* 静默 */
+          }
+        }
+        const timer = setInterval(tick, 15000)
+        tick()
+        return () => {
+          alive = false
+          clearInterval(timer)
+        }
+      }, [])
+
+      if (items.length === 0) return null
+
+      return h(
+        'div',
+        { className: 'wsc-multica-wrap' },
+        items.map((item) =>
+          h(
+            'div',
+            { key: item.taskId, className: 'wsc-multica-card' },
+            h(
+              'div',
+              { className: 'wsc-multica-head' },
+              h('span', { className: 'wsc-multica-title' }, 'Multica · 新任务'),
+              h('span', { className: 'wsc-multica-id' }, item.identifier),
+            ),
+            h('div', { className: 'wsc-multica-body' }, item.title || ''),
+            item.due ? h('div', { className: 'wsc-multica-due' }, `截止 ${`${item.due}`.slice(0, 10)}`) : null,
+            item.done ? h('div', { className: 'wsc-multica-done' }, item.done) : null,
+            h(
+              'div',
+              { className: 'wsc-multica-actions' },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'wsc-peer-btn',
+                  'data-tone': 'ok',
+                  disabled: busy === item.taskId,
+                  onClick: () => decide(item, 'open'),
+                },
+                busy === item.taskId ? '…' : '开始',
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'wsc-peer-btn',
+                  disabled: busy === item.taskId,
+                  onClick: () => decide(item, 'dismiss'),
+                },
+                '忽略',
+              ),
+            ),
+          ),
+        ),
+      )
+    }
+
     function PeerToasts() {
       const [items, setItems] = useState([])
       const [hidden, setHidden] = useState(false)
@@ -2256,6 +2373,7 @@ window.__ModuleLoader__.load({
         null,
         ui.open ? h(Panel, { onClose: () => ui.set({ open: false }) }) : null,
         h(PeerToasts),
+        h(MulticaToasts),
       )
     }
 
