@@ -1059,16 +1059,57 @@ export async function apply(ctx, config = {}) {
     return issues.find((issue) => issue.id === taskId)
   }
 
+  /** 会话路由：取默认会话 + 判断某个会话是否允许投递 */
+  const multicaRoutes = () => parseRoutes(multicaConnection?.routes)
+
+  const multicaDefaultSession = () => {
+    const routes = multicaRoutes()
+    const picked = routes.find((route) => route.default === true) ?? routes[0]
+    return picked?.id ?? ''
+  }
+
+  const multicaRouteAllowed = (sessionId) => {
+    if (typeof sessionId !== 'string' || sessionId === '') return true
+    const routes = multicaRoutes()
+    if (routes.length === 0) return true
+    return routes.some((route) => route.id === sessionId)
+  }
+
+  const multicaDetail = async (taskId) => {
+    try {
+      if (multicaConnection === undefined) return { ok: false, error: '没有可用的 Multica 连接' }
+      const issue = await multicaFindIssue(taskId)
+      if (issue === undefined) return { ok: false, error: '任务已不存在或已完成' }
+      return {
+        ok: true,
+        taskId: issue.id,
+        identifier: issue.identifier,
+        title: issue.title,
+        description: issue.description,
+        due: issue.due_date,
+        status: issue.status,
+        defaultSessionId: multicaDefaultSession(),
+        routes: multicaRoutes(),
+      }
+    } catch (error) {
+      return { ok: false, error: `${error?.message ?? error}` }
+    }
+  }
+
   const multicaOpen = async (body) => {
     try {
       if (multicaConnection === undefined) return { ok: false, error: '没有可用的 Multica 连接' }
       const taskId = typeof body?.taskId === 'string' ? body.taskId : ''
       if (taskId === '') return { ok: false, error: 'taskId 不能为空' }
+      const wanted = typeof body?.sessionId === 'string' ? body.sessionId : ''
+      if (!multicaRouteAllowed(wanted)) return { ok: false, error: '这个会话不在允许投递的列表里' }
       const issue = await multicaFindIssue(taskId)
       if (issue === undefined) return { ok: false, error: '任务已不存在或已完成' }
-      const delivered = await deliverTask(ctx, issue, {
-        sessionId: typeof multicaConnection.sessionId === 'string' ? multicaConnection.sessionId : '',
-      })
+
+      const sessionId = wanted !== '' ? wanted : multicaDefaultSession()
+      const delivered = await deliverTask(ctx, issue, { sessionId })
+      const label = multicaRoutes().find((route) => route.id === delivered.sessionId)?.label ?? ''
+
       let note = ''
       if (multicaConnection.allowWrite === true && issue.status_category === 'todo') {
         try {
@@ -1078,7 +1119,7 @@ export async function apply(ctx, config = {}) {
           note = `，改状态失败：${error?.message ?? error}`
         }
       }
-      return { ok: true, sessionId: delivered.sessionId, note }
+      return { ok: true, sessionId: delivered.sessionId, sessionLabel: label, note }
     } catch (error) {
       return { ok: false, error: `${error?.message ?? error}` }
     }
@@ -1092,7 +1133,7 @@ export async function apply(ctx, config = {}) {
 
   const registerApi = (server) => {
     if (server === undefined || server === null) return
-    const handler = createApiHandler(ctx, state, { peerSnapshot, peerOps, multicaOpen, multicaDismiss })
+    const handler = createApiHandler(ctx, state, { peerSnapshot, peerOps, multicaOpen, multicaDismiss, multicaDetail })
     ctx.effect(() => server.register({ kind: 'prefix', path: API_PREFIX, handler }))
   }
 

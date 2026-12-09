@@ -298,18 +298,26 @@ window.__ModuleLoader__.load({
   .wsc-peer-btn[data-tone="ok"]{border-color:${T.ok};color:${T.ok};}
   .wsc-peer-btn[data-tone="ok"]:hover{background:rgba(52,199,89,.1);}
   .wsc-peer-btn:disabled{opacity:.55;cursor:default;}
-  .wsc-multica-wrap{position:fixed;right:20px;bottom:20px;z-index:2147483100;display:flex;
-  flex-direction:column;gap:8px;pointer-events:auto;max-width:360px;}
-  .wsc-multica-card{border:1px solid var(--wsc-hair);border-radius:12px;background:${T.layer1};
+  .wsc-multica-card{display:block;width:100%;text-align:left;border:1px solid var(--wsc-hair);
+  border-radius:12px;background:${T.layer1};color:inherit;font:inherit;cursor:pointer;
   box-shadow:0 10px 30px rgba(0,0,0,.28);padding:12px 14px;font-size:12.5px;line-height:1.6;
   animation:wsc-peer-in .2s var(--wsc-ease);}
-  .wsc-multica-head{display:flex;align-items:baseline;gap:8px;}
-  .wsc-multica-title{font-weight:600;}
-  .wsc-multica-id{margin-left:auto;font-size:11px;color:${T.accent};font-family:ui-monospace,monospace;}
-  .wsc-multica-body{margin-top:6px;word-break:break-all;}
-  .wsc-multica-done{margin-top:4px;font-size:11px;color:#34c759;}
-  .wsc-multica-due{margin-top:2px;font-size:11px;color:${T.dim};}
-  .wsc-multica-actions{display:flex;gap:6px;margin-top:8px;}
+  .wsc-multica-card:hover{border-color:${T.accent};}
+  .wsc-multica-hint{margin-top:6px;font-size:10.5px;color:${T.accent};}
+  .wsc-mask{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.42);
+  display:flex;align-items:center;justify-content:center;padding:24px;pointer-events:auto;}
+  .wsc-modal{width:min(620px,100%);max-height:80vh;overflow:auto;border-radius:14px;
+  background:${T.bg};border:1px solid var(--wsc-hair);box-shadow:0 24px 60px rgba(0,0,0,.38);
+  padding:16px 18px;font-size:13px;line-height:1.65;}
+  .wsc-modal-head{display:flex;align-items:flex-start;gap:10px;}
+  .wsc-modal-title{font-weight:600;font-size:13.5px;}
+  .wsc-modal-meta{margin-top:4px;font-size:11.5px;color:${T.dim};}
+  .wsc-modal-desc{margin-top:10px;white-space:pre-wrap;max-height:44vh;overflow:auto;
+  border:1px solid var(--wsc-hair);border-radius:8px;padding:10px 12px;background:${T.layer1};}
+  .wsc-modal-row{display:flex;align-items:center;gap:10px;margin-top:12px;}
+  .wsc-modal-label{font-size:12px;color:${T.dim};flex-shrink:0;}
+  .wsc-modal-error{margin-top:10px;color:${T.bad};font-size:12px;}
+  .wsc-modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
 
   @keyframes wsc-peer-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
@@ -2128,28 +2136,59 @@ window.__ModuleLoader__.load({
     function MulticaToasts() {
       const [items, setItems] = useState([])
       const [busy, setBusy] = useState(null)
+      const [detail, setDetail] = useState(null)
+      const [sessions, setSessions] = useState([])
+      const [target, setTarget] = useState('')
 
       const remove = (taskId) => setItems((prev) => prev.filter((item) => item.taskId !== taskId))
+
+      // 拉本机会话列表给「分配到哪个会话」下拉用
+      useEffect(() => {
+        let alive = true
+        request('/sessions')
+          .then((payload) => {
+            if (alive) setSessions(Array.isArray(payload?.sessions) ? payload.sessions : [])
+          })
+          .catch(() => {})
+        return () => {
+          alive = false
+        }
+      }, [])
+
+      const open = async (item) => {
+        setDetail(item)
+        setTarget(item.defaultSessionId ?? '')
+        try {
+          const payload = await request(`/multica/detail?taskId=${encodeURIComponent(item.taskId)}`)
+          if (payload?.ok === true) {
+            setDetail({ ...item, ...payload })
+            setTarget(payload.defaultSessionId ?? item.defaultSessionId ?? '')
+          }
+        } catch {
+          /* 详情拿不到就先用弹窗里已有的 */
+        }
+      }
 
       const decide = async (item, action) => {
         setBusy(item.taskId)
         try {
-          const result = await post(`/multica/${action}`, { taskId: item.taskId })
-          if (action === 'open' && result?.ok !== true) {
-            throw new Error(result?.error ?? '打开失败')
+          const result = await post(`/multica/${action}`, { taskId: item.taskId, sessionId: target })
+          if (result?.ok !== true) throw new Error(result?.error ?? '操作失败')
+          if (action === 'open') {
+            setItems((prev) =>
+              prev.map((entry) =>
+                entry.taskId === item.taskId
+                  ? { ...entry, done: `已投递到 ${result.sessionLabel || result.sessionId || '会话'}${result.note ?? ''}` }
+                  : entry,
+              ),
+            )
+            setTimeout(() => remove(item.taskId), 2500)
+          } else {
+            remove(item.taskId)
           }
-          setItems((prev) =>
-            action === 'open'
-              ? prev.map((entry) =>
-                  entry.taskId === item.taskId
-                    ? { ...entry, done: `已投递到会话${result?.note ?? ''}` }
-                    : entry,
-                )
-              : prev.filter((entry) => entry.taskId !== item.taskId),
-          )
-          if (action === 'open') setTimeout(() => remove(item.taskId), 2500)
-        } catch {
-          /* 失败就留着，等用户再点 */
+          setDetail(null)
+        } catch (error) {
+          setDetail((prev) => (prev === null ? prev : { ...prev, error: `${error?.message ?? error}` }))
         } finally {
           setBusy(null)
         }
@@ -2183,48 +2222,104 @@ window.__ModuleLoader__.load({
       if (items.length === 0) return null
 
       return h(
-        'div',
-        { className: 'wsc-multica-wrap' },
-        items.map((item) =>
-          h(
-            'div',
-            { key: item.taskId, className: 'wsc-multica-card' },
+        React.Fragment,
+        null,
+        h(
+          'div',
+          { className: 'wsc-multica-wrap' },
+          items.map((item) =>
             h(
-              'div',
-              { className: 'wsc-multica-head' },
-              h('span', { className: 'wsc-multica-title' }, 'Multica · 新任务'),
-              h('span', { className: 'wsc-multica-id' }, item.identifier),
-            ),
-            h('div', { className: 'wsc-multica-body' }, item.title || ''),
-            item.due ? h('div', { className: 'wsc-multica-due' }, `截止 ${`${item.due}`.slice(0, 10)}`) : null,
-            item.done ? h('div', { className: 'wsc-multica-done' }, item.done) : null,
-            h(
-              'div',
-              { className: 'wsc-multica-actions' },
+              'button',
+              {
+                key: item.taskId,
+                type: 'button',
+                className: 'wsc-multica-card',
+                onClick: () => open(item),
+                title: '点击查看详情',
+              },
               h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'wsc-peer-btn',
-                  'data-tone': 'ok',
-                  disabled: busy === item.taskId,
-                  onClick: () => decide(item, 'open'),
-                },
-                busy === item.taskId ? '…' : '开始',
+                'div',
+                { className: 'wsc-multica-head' },
+                h('span', { className: 'wsc-multica-title' }, 'Multica · 新任务'),
+                h('span', { className: 'wsc-multica-id' }, item.identifier),
               ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'wsc-peer-btn',
-                  disabled: busy === item.taskId,
-                  onClick: () => decide(item, 'dismiss'),
-                },
-                '忽略',
-              ),
+              h('div', { className: 'wsc-multica-body' }, item.title || ''),
+              item.due ? h('div', { className: 'wsc-multica-due' }, `截止 ${`${item.due}`.slice(0, 10)}`) : null,
+              item.done ? h('div', { className: 'wsc-multica-done' }, item.done) : null,
+              h('div', { className: 'wsc-multica-hint' }, '点击查看详情'),
             ),
           ),
         ),
+        detail === null
+          ? null
+          : h(
+              'div',
+              { className: 'wsc-mask', onClick: () => setDetail(null) },
+              h(
+                'div',
+                {
+                  className: 'wsc-modal',
+                  onClick: (event) => event.stopPropagation(),
+                },
+                h(
+                  'div',
+                  { className: 'wsc-modal-head' },
+                  h('span', { className: 'wsc-modal-title' }, `${detail.identifier} · ${detail.title || ''}`),
+                  h('button', { type: 'button', className: 'wsc-peer-close', onClick: () => setDetail(null) }, '×'),
+                ),
+                detail.due
+                  ? h('div', { className: 'wsc-modal-meta' }, `截止 ${`${detail.due}`.slice(0, 10)}`)
+                  : null,
+                h('div', { className: 'wsc-modal-desc' }, detail.description || '（无描述）'),
+                h(
+                  'div',
+                  { className: 'wsc-modal-row' },
+                  h('label', { className: 'wsc-modal-label' }, '分配到会话'),
+                  h(
+                    'select',
+                    {
+                      className: 'wsc-select',
+                      value: target,
+                      onChange: (event) => setTarget(event.target.value),
+                    },
+                    h('option', { value: '' }, '默认会话'),
+                    sessions.map((item) =>
+                      h(
+                        'option',
+                        { key: item.sessionId, value: item.sessionId },
+                        `${item.title || '(无标题)'} · ${item.sessionId.slice(0, 12)}…`,
+                      ),
+                    ),
+                  ),
+                ),
+                detail.error ? h('div', { className: 'wsc-modal-error' }, detail.error) : null,
+                h(
+                  'div',
+                  { className: 'wsc-modal-actions' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'wsc-peer-btn',
+                      'data-tone': 'ok',
+                      disabled: busy === detail.taskId,
+                      onClick: () => decide(detail, 'open'),
+                    },
+                    busy === detail.taskId ? '…' : '同意执行',
+                  ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'wsc-peer-btn',
+                      disabled: busy === detail.taskId,
+                      onClick: () => decide(detail, 'dismiss'),
+                    },
+                    '拒绝',
+                  ),
+                ),
+              ),
+            ),
       )
     }
 
