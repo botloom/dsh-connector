@@ -47,7 +47,8 @@ window.__ModuleLoader__.load({
       alert: 'M12 8v5M12 17h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z',
       layers: 'M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5',
       send: 'M4 12 21 4l-7 17-3-7-7-2Z',
-      sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z',
+      users: 'M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8',
+  sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z',
       download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
       upload: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
       more: 'M5 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0M10.6 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0M16.2 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0',
@@ -207,12 +208,13 @@ window.__ModuleLoader__.load({
       search: { label: '搜索', icon: 'wave', tint: '#ff9f0a' },
       message: { label: '消息', icon: 'chat', tint: '#bf5af2' },
       queue: { label: '消息队列', icon: 'layers', tint: '#ff9f0a' },
+      team: { label: '协作平台', icon: 'users', tint: '#ff375f' },
       agent: { label: 'DSH 节点', icon: 'plug', tint: '#00c7be' },
       other: { label: '其它', icon: 'layers', tint: '#8e8e93' },
     }
 
     // 面板里分类的展示顺序：表单的类型网格和侧边栏分组都读这一份
-    const CATEGORY_ORDER = ['agent', 'database', 'cache', 'queue', 'server', 'search', 'api', 'message', 'other']
+    const CATEGORY_ORDER = ['team', 'agent', 'database', 'cache', 'queue', 'server', 'search', 'api', 'message', 'other']
 
     const KIND_ICON = {
       postgres: 'database',
@@ -298,26 +300,62 @@ window.__ModuleLoader__.load({
   .wsc-peer-btn[data-tone="ok"]{border-color:${T.ok};color:${T.ok};}
   .wsc-peer-btn[data-tone="ok"]:hover{background:rgba(52,199,89,.1);}
   .wsc-peer-btn:disabled{opacity:.55;cursor:default;}
-  .wsc-multica-card{display:block;width:100%;text-align:left;border:1px solid var(--wsc-hair);
+  .wsc-multica-card{position:relative;display:block;width:100%;text-align:left;border:1px solid var(--wsc-hair);
   border-radius:12px;background:${T.layer1};color:inherit;font:inherit;cursor:pointer;
   box-shadow:0 10px 30px rgba(0,0,0,.28);padding:12px 14px;font-size:12.5px;line-height:1.6;
   animation:wsc-peer-in .2s var(--wsc-ease);}
   .wsc-multica-card:hover{border-color:${T.accent};}
   .wsc-multica-hint{margin-top:6px;font-size:10.5px;color:${T.accent};}
-  .wsc-mask{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.42);
-  display:flex;align-items:center;justify-content:center;padding:24px;pointer-events:auto;}
-  .wsc-modal{width:min(620px,100%);max-height:80vh;overflow:auto;border-radius:14px;
-  background:${T.bg};border:1px solid var(--wsc-hair);box-shadow:0 24px 60px rgba(0,0,0,.38);
-  padding:16px 18px;font-size:13px;line-height:1.65;}
-  .wsc-modal-head{display:flex;align-items:flex-start;gap:10px;}
-  .wsc-modal-title{font-weight:600;font-size:13.5px;}
-  .wsc-modal-meta{margin-top:4px;font-size:11.5px;color:${T.dim};}
-  .wsc-modal-desc{margin-top:10px;white-space:pre-wrap;max-height:44vh;overflow:auto;
-  border:1px solid var(--wsc-hair);border-radius:8px;padding:10px 12px;background:${T.layer1};}
-  .wsc-modal-row{display:flex;align-items:center;gap:10px;margin-top:12px;}
-  .wsc-modal-label{font-size:12px;color:${T.dim};flex-shrink:0;}
-  .wsc-modal-error{margin-top:10px;color:${T.bad};font-size:12px;}
-  .wsc-modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
+  /* ---- Apple 风格弹窗 ---- */
+  .wsc-mask{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.38);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+  display:flex;align-items:center;justify-content:center;padding:32px;pointer-events:auto;
+  animation:wsc-mask-in .22s cubic-bezier(.32,.72,0,1);}
+  @keyframes wsc-mask-in{from{opacity:0}to{opacity:1}}
+  .wsc-modal{width:560px;max-width:100%;max-height:calc(100vh - 120px);display:flex;flex-direction:column;
+  border-radius:20px;background:var(--wsc-elevated,rgba(255,255,255,.92));
+  border:.5px solid var(--wsc-hair);box-shadow:0 32px 80px -12px rgba(0,0,0,.34),0 8px 24px -8px rgba(0,0,0,.18);
+  overflow:hidden;animation:wsc-modal-in .32s cubic-bezier(.32,.72,0,1);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;}
+  @keyframes wsc-modal-in{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+  .wsc-modal-head{padding:20px 22px 0;flex-shrink:0;}
+  .wsc-modal-title{font-size:17px;font-weight:600;letter-spacing:-.022em;line-height:1.3;
+  color:var(--wsc-text-primary,var(--dsw-alias-label-primary,#1d1d1f));}
+  .wsc-modal-sub{margin-top:5px;font-size:12.5px;color:var(--wsc-text-secondary,var(--dsw-alias-label-secondary,#6e6e73));
+  letter-spacing:-.01em;}
+  .wsc-modal-body{padding:16px 22px 0;overflow-y:auto;flex:1;min-height:0;}
+  .wsc-modal-desc{font-size:13.5px;line-height:1.62;letter-spacing:-.01em;white-space:pre-wrap;
+  color:var(--wsc-text-primary,var(--dsw-alias-label-primary,#1d1d1f));}
+  .wsc-modal-field{margin-top:16px;}
+  .wsc-modal-field-label{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--wsc-text-secondary,var(--dsw-alias-label-secondary,#6e6e73));margin-bottom:7px;}
+  .wsc-modal-select{width:100%;height:38px;padding:0 34px 0 12px;border-radius:10px;appearance:none;
+  border:.5px solid var(--wsc-hair);background:var(--wsc-fill,var(--dsw-alias-bg-layer-2,rgba(120,120,128,.12)));
+  font-family:inherit;font-size:13.5px;letter-spacing:-.01em;color:inherit;cursor:pointer;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;}
+  .wsc-modal-error{margin-top:12px;padding:9px 12px;border-radius:10px;font-size:12.5px;
+  background:rgba(255,59,48,.1);color:#ff3b30;}
+  .wsc-modal-actions{display:flex;gap:10px;padding:20px 22px 20px;flex-shrink:0;}
+  .wsc-modal-actions .wsc-btn-cancel{flex:1;height:40px;border-radius:11px;border:.5px solid var(--wsc-hair);
+  background:var(--wsc-fill,var(--dsw-alias-bg-layer-2,rgba(120,120,128,.12)));font-family:inherit;
+  font-size:15px;font-weight:500;letter-spacing:-.01em;color:inherit;cursor:pointer;
+  transition:background .15s ease,transform .1s ease;}
+  .wsc-modal-actions .wsc-btn-cancel:hover{background:rgba(120,120,128,.2);}
+  .wsc-modal-actions .wsc-btn-primary{flex:1.4;height:40px;border-radius:11px;border:0;
+  background:#0a84ff;color:#fff;font-family:inherit;font-size:15px;font-weight:590;letter-spacing:-.01em;
+  cursor:pointer;transition:background .15s ease,transform .1s ease;}
+  .wsc-modal-actions .wsc-btn-primary:hover{background:#0077ed;}
+  .wsc-modal-actions button:active{transform:scale(.975);}
+  .wsc-modal-actions button:disabled{opacity:.55;cursor:default;transform:none;}
+  .wsc-modal-close{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;
+  border:0;display:grid;place-items:center;cursor:pointer;background:rgba(120,120,128,.16);
+  color:var(--wsc-text-secondary,#6e6e73);font-size:15px;line-height:1;transition:background .15s ease;}
+  .wsc-modal-close:hover{background:rgba(120,120,128,.28);}
+  .wsc-multica-close{position:absolute;top:8px;right:10px;width:20px;height:20px;border-radius:50%;
+  display:grid;place-items:center;font-size:14px;line-height:1;color:${T.dim};
+  background:transparent;cursor:pointer;transition:background .15s ease;}
+  .wsc-multica-close:hover{background:rgba(120,120,128,.2);}
 
   @keyframes wsc-peer-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
@@ -2142,7 +2180,6 @@ window.__ModuleLoader__.load({
 
       const remove = (taskId) => setItems((prev) => prev.filter((item) => item.taskId !== taskId))
 
-      // 拉本机会话列表给「分配到哪个会话」下拉用
       useEffect(() => {
         let alive = true
         request('/sessions')
@@ -2165,7 +2202,7 @@ window.__ModuleLoader__.load({
             setTarget(payload.defaultSessionId ?? item.defaultSessionId ?? '')
           }
         } catch {
-          /* 详情拿不到就先用弹窗里已有的 */
+          /* 用弹窗里已有的信息 */
         }
       }
 
@@ -2178,7 +2215,7 @@ window.__ModuleLoader__.load({
             setItems((prev) =>
               prev.map((entry) =>
                 entry.taskId === item.taskId
-                  ? { ...entry, done: `已投递到 ${result.sessionLabel || result.sessionId || '会话'}${result.note ?? ''}` }
+                  ? { ...entry, done: `已投递到 ${result.sessionLabel || '会话'}${result.note ?? ''}` }
                   : entry,
               ),
             )
@@ -2219,6 +2256,16 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
+      // Esc 关闭详情
+      useEffect(() => {
+        if (detail === null) return undefined
+        const onKey = (event) => {
+          if (event.key === 'Escape') setDetail(null)
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [detail])
+
       if (items.length === 0) return null
 
       return h(
@@ -2247,6 +2294,20 @@ window.__ModuleLoader__.load({
               item.due ? h('div', { className: 'wsc-multica-due' }, `截止 ${`${item.due}`.slice(0, 10)}`) : null,
               item.done ? h('div', { className: 'wsc-multica-done' }, item.done) : null,
               h('div', { className: 'wsc-multica-hint' }, '点击查看详情'),
+              h(
+                'span',
+                {
+                  className: 'wsc-multica-close',
+                  role: 'button',
+                  title: '关闭',
+                  onClick: (event) => {
+                    event.stopPropagation()
+                    post('/multica/dismiss', { taskId: item.taskId }).catch(() => {})
+                    remove(item.taskId)
+                  },
+                },
+                '×',
+              ),
             ),
           ),
         ),
@@ -2257,42 +2318,51 @@ window.__ModuleLoader__.load({
               { className: 'wsc-mask', onClick: () => setDetail(null) },
               h(
                 'div',
-                {
-                  className: 'wsc-modal',
-                  onClick: (event) => event.stopPropagation(),
-                },
+                { className: 'wsc-modal', onClick: (event) => event.stopPropagation() },
                 h(
                   'div',
                   { className: 'wsc-modal-head' },
-                  h('span', { className: 'wsc-modal-title' }, `${detail.identifier} · ${detail.title || ''}`),
-                  h('button', { type: 'button', className: 'wsc-peer-close', onClick: () => setDetail(null) }, '×'),
+                  h('div', { className: 'wsc-modal-title' }, detail.title || detail.identifier),
+                  h(
+                    'div',
+                    { className: 'wsc-modal-sub' },
+                    detail.identifier,
+                    detail.due ? ` · 截止 ${`${detail.due}`.slice(0, 10)}` : '',
+                    detail.status ? ` · ${detail.status}` : '',
+                  ),
+                  h(
+                    'button',
+                    { type: 'button', className: 'wsc-modal-close', title: '关闭', onClick: () => setDetail(null) },
+                    '×',
+                  ),
                 ),
-                detail.due
-                  ? h('div', { className: 'wsc-modal-meta' }, `截止 ${`${detail.due}`.slice(0, 10)}`)
-                  : null,
-                h('div', { className: 'wsc-modal-desc' }, detail.description || '（无描述）'),
                 h(
                   'div',
-                  { className: 'wsc-modal-row' },
-                  h('label', { className: 'wsc-modal-label' }, '分配到会话'),
+                  { className: 'wsc-modal-body' },
+                  h('div', { className: 'wsc-modal-desc' }, detail.description || '（无描述）'),
                   h(
-                    'select',
-                    {
-                      className: 'wsc-select',
-                      value: target,
-                      onChange: (event) => setTarget(event.target.value),
-                    },
-                    h('option', { value: '' }, '默认会话'),
-                    sessions.map((item) =>
-                      h(
-                        'option',
-                        { key: item.sessionId, value: item.sessionId },
-                        `${item.title || '(无标题)'} · ${item.sessionId.slice(0, 12)}…`,
+                    'div',
+                    { className: 'wsc-modal-field' },
+                    h('div', { className: 'wsc-modal-field-label' }, '分配到会话'),
+                    h(
+                      'select',
+                      {
+                        className: 'wsc-modal-select',
+                        value: target,
+                        onChange: (event) => setTarget(event.target.value),
+                      },
+                      h('option', { value: '' }, '默认会话'),
+                      sessions.map((item) =>
+                        h(
+                          'option',
+                          { key: item.sessionId, value: item.sessionId },
+                          item.title || '(无标题)',
+                        ),
                       ),
                     ),
                   ),
+                  detail.error ? h('div', { className: 'wsc-modal-error' }, detail.error) : null,
                 ),
-                detail.error ? h('div', { className: 'wsc-modal-error' }, detail.error) : null,
                 h(
                   'div',
                   { className: 'wsc-modal-actions' },
@@ -2300,22 +2370,21 @@ window.__ModuleLoader__.load({
                     'button',
                     {
                       type: 'button',
-                      className: 'wsc-peer-btn',
-                      'data-tone': 'ok',
+                      className: 'wsc-btn-cancel',
                       disabled: busy === detail.taskId,
-                      onClick: () => decide(detail, 'open'),
+                      onClick: () => decide(detail, 'dismiss'),
                     },
-                    busy === detail.taskId ? '…' : '同意执行',
+                    '拒绝',
                   ),
                   h(
                     'button',
                     {
                       type: 'button',
-                      className: 'wsc-peer-btn',
+                      className: 'wsc-btn-primary',
                       disabled: busy === detail.taskId,
-                      onClick: () => decide(detail, 'dismiss'),
+                      onClick: () => decide(detail, 'open'),
                     },
-                    '拒绝',
+                    busy === detail.taskId ? '处理中…' : '同意执行',
                   ),
                 ),
               ),
