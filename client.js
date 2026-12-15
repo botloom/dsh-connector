@@ -350,6 +350,54 @@ window.__ModuleLoader__.load({
   .wsc-picker-empty{padding:14px 10px;text-align:center;font-size:12px;
   color:var(--dsw-alias-label-secondary,#6e6e73);}
 
+  /* ---- Multica 任务面板 / 详情 ---- */
+  .wsc-multica-fab{position:fixed;right:20px;bottom:20px;z-index:2147483050;width:44px;height:44px;
+  border-radius:50%;border:1px solid var(--wsc-hair);cursor:pointer;display:grid;place-items:center;
+  background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1d1d1f);
+  box-shadow:0 8px 24px rgba(0,0,0,.22);transition:transform .15s ease;}
+  .wsc-multica-fab:hover{transform:scale(1.06);}
+  .wsc-multica-fab-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;
+  border-radius:9px;background:#ff3b30;color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center;}
+  .wsc-panel{width:min(860px,94vw);max-height:min(660px,86vh);display:flex;flex-direction:column;
+  border-radius:18px;overflow:hidden;position:relative;
+  background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1d1d1f);
+  border:1px solid var(--wsc-hair);box-shadow:0 32px 80px -12px rgba(0,0,0,.4);
+  animation:wsc-modal-in .28s cubic-bezier(.32,.72,0,1);}
+  .wsc-panel-head{position:relative;padding:20px 56px 14px 22px;border-bottom:1px solid var(--wsc-hair);}
+  .wsc-panel-title{font-size:17px;font-weight:600;letter-spacing:-.022em;}
+  .wsc-panel-sub{margin-top:4px;font-size:12px;color:var(--dsw-alias-label-secondary,#6e6e73);}
+  .wsc-panel-body{flex:1;overflow:auto;padding:8px 12px 16px;}
+  .wsc-panel-empty{padding:40px;text-align:center;color:var(--dsw-alias-label-secondary,#6e6e73);font-size:13px;}
+  .wsc-task-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .wsc-task-table th{text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;
+  letter-spacing:.04em;color:var(--dsw-alias-label-secondary,#6e6e73);padding:8px 10px;}
+  .wsc-task-table td{padding:10px;border-top:1px solid var(--wsc-hair);vertical-align:middle;}
+  .wsc-task-id{font-family:ui-monospace,monospace;color:#0a84ff;white-space:nowrap;}
+  .wsc-task-state{font-size:11px;padding:2px 8px;border-radius:6px;white-space:nowrap;}
+  .wsc-task-state[data-tone="ok"]{background:rgba(52,199,89,.16);color:#248a3d;}
+  .wsc-task-state[data-tone="warn"]{background:rgba(255,159,10,.18);color:#a05a00;}
+  .wsc-task-state[data-tone="muted"]{background:rgba(120,120,128,.16);color:#6e6e73;}
+  .wsc-task-open{border:0;background:transparent;color:#0a84ff;cursor:pointer;font:inherit;font-size:12px;}
+  .wsc-winsheet{width:min(720px,92vw);max-height:min(720px,88vh);display:flex;flex-direction:column;
+  border-radius:18px;overflow:hidden;position:relative;
+  background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1d1d1f);
+  border:1px solid var(--wsc-hair);box-shadow:0 32px 80px -12px rgba(0,0,0,.4);
+  animation:wsc-modal-in .28s cubic-bezier(.32,.72,0,1);}
+  .wsc-winsheet-head{position:relative;padding:20px 56px 14px 22px;border-bottom:1px solid var(--wsc-hair);}
+  .wsc-winsheet-title{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.35;}
+  .wsc-winsheet-sub{margin-top:4px;font-size:12px;color:var(--dsw-alias-label-secondary,#6e6e73);}
+  .wsc-winsheet-body{flex:1;overflow:auto;padding:16px 22px;}
+  .wsc-winsheet-section{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--dsw-alias-label-secondary,#6e6e73);margin:16px 0 8px;}
+  .wsc-winsheet-section:first-child{margin-top:0;}
+  .wsc-winsheet-desc{font-size:13.5px;line-height:1.62;white-space:pre-wrap;max-height:260px;overflow:auto;
+  padding:12px 14px;border-radius:10px;border:1px solid var(--wsc-hair);
+  background:var(--dsw-alias-bg-layer-2,rgba(120,120,128,.08));}
+  .wsc-winsheet-newws{display:flex;gap:8px;align-items:center;}
+  .wsc-winsheet-newws .wsc-modal-select{flex:1;}
+  .wsc-winsheet-newws .wsc-btn-cancel{flex:0 0 auto;padding:0 16px;height:38px;}
+  .wsc-winsheet-actions{display:flex;gap:10px;padding:16px 22px;border-top:1px solid var(--wsc-hair);}
+
   /* ---- Apple 风格弹窗 ---- */
   .wsc-mask{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.38);
   -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
@@ -2307,27 +2355,41 @@ window.__ModuleLoader__.load({
     function MulticaToasts() {
       const [items, setItems] = useState([])
       const [busy, setBusy] = useState(null)
+      const [panel, setPanel] = useState(false)
       const [detail, setDetail] = useState(null)
       const [sessions, setSessions] = useState([])
+      const [workspaces, setWorkspaces] = useState([])
       const [target, setTarget] = useState('')
+      const [newCwd, setNewCwd] = useState('')
+      const [tasks, setTasks] = useState({ rows: [], summary: null })
+      const [error, setError] = useState('')
+
+      const refreshSessions = async () => {
+        try {
+          const [sRes, wRes] = await Promise.all([request('/sessions?limit=500'), request('/workspaces')])
+          setSessions(Array.isArray(sRes?.sessions) ? sRes.sessions : [])
+          setWorkspaces(Array.isArray(wRes?.workspaces) ? wRes.workspaces : [])
+        } catch {
+          /* 忽略 */
+        }
+      }
+
+      const refreshTasks = async () => {
+        try {
+          const payload = await request('/multica/tasks')
+          if (payload?.ok === true) setTasks({ rows: payload.rows ?? [], summary: payload.summary ?? null })
+        } catch {
+          /* 忽略 */
+        }
+      }
 
       const remove = (taskId) => setItems((prev) => prev.filter((item) => item.taskId !== taskId))
 
-      useEffect(() => {
-        let alive = true
-        request('/sessions')
-          .then((payload) => {
-            if (alive) setSessions(Array.isArray(payload?.sessions) ? payload.sessions : [])
-          })
-          .catch(() => {})
-        return () => {
-          alive = false
-        }
-      }, [])
-
       const open = async (item) => {
         setDetail(item)
+        setError('')
         setTarget(item.defaultSessionId ?? '')
+        setNewCwd('')
         try {
           const payload = await request(`/multica/detail?taskId=${encodeURIComponent(item.taskId)}`)
           if (payload?.ok === true) {
@@ -2335,12 +2397,34 @@ window.__ModuleLoader__.load({
             setTarget(payload.defaultSessionId ?? item.defaultSessionId ?? '')
           }
         } catch {
-          /* 用弹窗里已有的信息 */
+          /* 用已有信息 */
+        }
+      }
+
+      const createSession = async () => {
+        const cwd = (newCwd || workspaces[0]?.path || '').trim()
+        if (cwd === '') {
+          setError('请选择工作区')
+          return
+        }
+        setBusy('create')
+        try {
+          const result = await post('/sessions/create', { cwd })
+          if (result?.ok !== true) throw new Error(result?.error ?? '新建会话失败')
+          await refreshSessions()
+          setTarget(result.sessionId)
+          setNewCwd('')
+          setError('')
+        } catch (err) {
+          setError(`${err?.message ?? err}`)
+        } finally {
+          setBusy(null)
         }
       }
 
       const decide = async (item, action) => {
         setBusy(item.taskId)
+        setError('')
         try {
           const result = await post(`/multica/${action}`, { taskId: item.taskId, sessionId: target })
           if (result?.ok !== true) throw new Error(result?.error ?? '操作失败')
@@ -2357,8 +2441,9 @@ window.__ModuleLoader__.load({
             remove(item.taskId)
           }
           setDetail(null)
-        } catch (error) {
-          setDetail((prev) => (prev === null ? prev : { ...prev, error: `${error?.message ?? error}` }))
+          await refreshTasks()
+        } catch (err) {
+          setError(`${err?.message ?? err}`)
         } finally {
           setBusy(null)
         }
@@ -2389,7 +2474,14 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
-      // Esc 关闭详情
+      useEffect(() => {
+        if (!panel) return undefined
+        refreshSessions()
+        refreshTasks()
+        const timer = setInterval(refreshTasks, 10000)
+        return () => clearInterval(timer)
+      }, [panel])
+
       useEffect(() => {
         if (detail === null) return undefined
         const onKey = (event) => {
@@ -2399,95 +2491,181 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('keydown', onKey)
       }, [detail])
 
-      if (items.length === 0) return null
+      const stateLabel = (row) => {
+        if (row.localState === 'done') return { text: '已执行', tone: 'ok' }
+        if (row.localState === 'dismissed') return { text: '已忽略', tone: 'muted' }
+        if (row.localState === 'closed') return { text: '已关闭', tone: 'muted' }
+        return { text: '待处理', tone: 'warn' }
+      }
 
-      return h(
-        React.Fragment,
-        null,
-        h(
-          'div',
-          { className: 'wsc-multica-wrap' },
-          items.map((item) =>
-            h(
-              'button',
-              {
-                key: item.taskId,
-                type: 'button',
-                className: 'wsc-multica-card',
-                onClick: () => open(item),
-                title: '点击查看详情',
-              },
-              h(
-                'div',
-                { className: 'wsc-multica-head' },
-                h('span', { className: 'wsc-multica-title' }, 'Multica · 新任务'),
-                h('span', { className: 'wsc-multica-id' }, item.identifier),
-              ),
-              h('div', { className: 'wsc-multica-body' }, item.title || ''),
-              item.due ? h('div', { className: 'wsc-multica-due' }, `截止 ${`${item.due}`.slice(0, 10)}`) : null,
-              item.done ? h('div', { className: 'wsc-multica-done' }, item.done) : null,
-              h('div', { className: 'wsc-multica-hint' }, '点击查看详情'),
-              h(
-                'span',
-                {
-                  className: 'wsc-multica-close',
-                  role: 'button',
-                  title: '关闭',
-                  onClick: (event) => {
-                    event.stopPropagation()
-                    post('/multica/dismiss', { taskId: item.taskId }).catch(() => {})
-                    remove(item.taskId)
-                  },
-                },
-                '×',
-              ),
-            ),
-          ),
-        ),
-        detail === null
+      const summary = tasks.summary
+      const trigger = h(
+        'button',
+        {
+          type: 'button',
+          className: 'wsc-multica-fab',
+          onClick: () => setPanel(true),
+          title: 'Multica 任务',
+        },
+        h(Glyph, { name: 'chat', size: 16 }),
+        summary && summary.pending > 0 ? h('span', { className: 'wsc-multica-fab-badge' }, String(summary.pending)) : null,
+      )
+
+      const panelNode =
+        panel === false
           ? null
           : h(
               'div',
-              { className: 'wsc-mask', onClick: () => setDetail(null) },
+              { className: 'wsc-mask', onClick: () => setPanel(false) },
               h(
                 'div',
-                { className: 'wsc-modal', onClick: (event) => event.stopPropagation() },
+                { className: 'wsc-panel', onClick: (event) => event.stopPropagation() },
                 h(
                   'div',
-                  { className: 'wsc-modal-head' },
-                  h('div', { className: 'wsc-modal-title' }, detail.title || detail.identifier),
-                  h(
-                    'div',
-                    { className: 'wsc-modal-sub' },
-                    detail.identifier,
-                    detail.due ? ` · 截止 ${`${detail.due}`.slice(0, 10)}` : '',
-                    detail.status ? ` · ${detail.status}` : '',
-                  ),
+                  { className: 'wsc-panel-head' },
+                  h('div', { className: 'wsc-panel-title' }, 'Multica 任务'),
+                  summary
+                    ? h(
+                        'div',
+                        { className: 'wsc-panel-sub' },
+                        `共 ${summary.total} · 待处理 ${summary.pending} · 已执行 ${summary.done} · 已忽略 ${summary.dismissed}`,
+                      )
+                    : null,
                   h(
                     'button',
-                    { type: 'button', className: 'wsc-modal-close', title: '关闭', onClick: () => setDetail(null) },
+                    { type: 'button', className: 'wsc-modal-close', onClick: () => setPanel(false) },
                     '×',
                   ),
                 ),
                 h(
                   'div',
-                  { className: 'wsc-modal-body' },
-                  h('div', { className: 'wsc-modal-desc' }, detail.description || '（无描述）'),
+                  { className: 'wsc-panel-body' },
+                  tasks.rows.length === 0
+                    ? h('div', { className: 'wsc-panel-empty' }, '没有派给你的任务')
+                    : h(
+                        'table',
+                        { className: 'wsc-task-table' },
+                        h(
+                          'thead',
+                          null,
+                          h(
+                            'tr',
+                            null,
+                            h('th', null, '编号'),
+                            h('th', null, '标题'),
+                            h('th', null, '状态'),
+                            h('th', null, '执行情况'),
+                            h('th', null, ''),
+                          ),
+                        ),
+                        h(
+                          'tbody',
+                          null,
+                          tasks.rows.map((row) => {
+                            const label = stateLabel(row)
+                            return h(
+                              'tr',
+                              { key: row.taskId },
+                              h('td', { className: 'wsc-task-id' }, row.identifier),
+                              h('td', null, row.title),
+                              h('td', null, row.status),
+                              h(
+                                'td',
+                                null,
+                                h('span', { className: 'wsc-task-state', 'data-tone': label.tone }, label.text),
+                              ),
+                              h(
+                                'td',
+                                null,
+                                h(
+                                  'button',
+                                  {
+                                    type: 'button',
+                                    className: 'wsc-task-open',
+                                    onClick: () =>
+                                      open({
+                                        taskId: row.taskId,
+                                        identifier: row.identifier,
+                                        title: row.title,
+                                        due: row.due,
+                                        status: row.status,
+                                      }),
+                                  },
+                                  '详情',
+                                ),
+                              ),
+                            )
+                          }),
+                        ),
+                      ),
+                ),
+              ),
+            )
+
+      const detailNode =
+        detail === null
+          ? null
+          : h(
+              'div',
+              {
+                className: 'wsc-mask',
+                onClick: () => setDetail(null),
+              },
+              h(
+                'div',
+                { className: 'wsc-winsheet', onClick: (event) => event.stopPropagation() },
+                h(
+                  'div',
+                  { className: 'wsc-winsheet-head' },
+                  h('div', { className: 'wsc-winsheet-title' }, detail.title || detail.identifier),
                   h(
                     'div',
-                    { className: 'wsc-modal-field' },
-                    h('div', { className: 'wsc-modal-field-label' }, '分配到会话'),
-                    h(SessionPicker, {
-                      value: target,
-                      sessions,
-                      onChange: (next) => setTarget(next),
-                    }),
+                    { className: 'wsc-winsheet-sub' },
+                    [detail.identifier, detail.status, detail.due ? `截止 ${`${detail.due}`.slice(0, 10)}` : '']
+                      .filter((part) => part)
+                      .join(' · '),
                   ),
-                  detail.error ? h('div', { className: 'wsc-modal-error' }, detail.error) : null,
+                  h('button', { type: 'button', className: 'wsc-modal-close', onClick: () => setDetail(null) }, '×'),
                 ),
                 h(
                   'div',
-                  { className: 'wsc-modal-actions' },
+                  { className: 'wsc-winsheet-body' },
+                  h('div', { className: 'wsc-winsheet-section' }, '任务描述'),
+                  h('div', { className: 'wsc-winsheet-desc' }, detail.description || '（无描述）'),
+                  h('div', { className: 'wsc-winsheet-section' }, '分配到哪个会话'),
+                  h(SessionPicker, { value: target, sessions, onChange: setTarget }),
+                  h('div', { className: 'wsc-winsheet-section' }, '或在工作区新建会话'),
+                  h(
+                    'div',
+                    { className: 'wsc-winsheet-newws' },
+                    h(
+                      'select',
+                      {
+                        className: 'wsc-modal-select',
+                        value: newCwd,
+                        onChange: (event) => setNewCwd(event.target.value),
+                      },
+                      h('option', { value: '' }, '选择工作区…'),
+                      workspaces.map((ws) =>
+                        h('option', { key: ws.id, value: ws.path }, `${ws.title || ws.path}（${ws.sessions} 个会话）`),
+                      ),
+                    ),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'wsc-btn-cancel',
+                        disabled: busy === 'create',
+                        onClick: createSession,
+                      },
+                      busy === 'create' ? '创建中…' : '新建会话',
+                    ),
+                  ),
+                  error ? h('div', { className: 'wsc-modal-error' }, error) : null,
+                ),
+                h(
+                  'div',
+                  { className: 'wsc-winsheet-actions' },
                   h(
                     'button',
                     {
@@ -2510,7 +2688,57 @@ window.__ModuleLoader__.load({
                   ),
                 ),
               ),
+            )
+
+      return h(
+        React.Fragment,
+        null,
+        trigger,
+        items.length === 0
+          ? null
+          : h(
+              'div',
+              { className: 'wsc-multica-wrap' },
+              items.map((item) =>
+                h(
+                  'button',
+                  {
+                    key: item.taskId,
+                    type: 'button',
+                    className: 'wsc-multica-card',
+                    onClick: () => open(item),
+                    title: '点击查看详情',
+                  },
+                  h(
+                    'div',
+                    { className: 'wsc-multica-head' },
+                    h('span', { className: 'wsc-multica-title' }, 'Multica · 新任务'),
+                    h('span', { className: 'wsc-multica-id' }, item.identifier),
+                  ),
+                  h('div', { className: 'wsc-multica-body' }, item.title || ''),
+                  item.due ? h('div', { className: 'wsc-multica-due' }, `截止 ${`${item.due}`.slice(0, 10)}`) : null,
+                  item.done ? h('div', { className: 'wsc-multica-done' }, item.done) : null,
+                  h('div', { className: 'wsc-multica-hint' }, '点击查看详情'),
+                  h(
+                    'span',
+                    {
+                      className: 'wsc-multica-close',
+                      role: 'button',
+                      title: '关闭',
+                      onClick: (event) => {
+                        event.stopPropagation()
+                        post('/multica/dismiss', { taskId: item.taskId }).catch(() => {})
+                        remove(item.taskId)
+                        refreshTasks()
+                      },
+                    },
+                    '×',
+                  ),
+                ),
+              ),
             ),
+        panelNode,
+        detailNode,
       )
     }
 

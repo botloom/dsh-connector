@@ -586,7 +586,7 @@ export async function apply(ctx, config = {}) {
 
   // ---------- Multica：把派给我的任务拉进会话 ----------
   state.multicaEvents = []
-  state.multicaSeen = new Set()
+  state.multicaTasks = new Map()
   let multicaEventSeq = Date.now()
   const pushMulticaEvent = (event) => {
     multicaEventSeq += 1
@@ -1075,6 +1075,43 @@ export async function apply(ctx, config = {}) {
     return routes.some((route) => route.id === sessionId)
   }
 
+  /** 任务总览：合并「本地处理状态」与「Multica 当前状态」，用来回答谁做了谁没做 */
+  const multicaTasks = async () => {
+    try {
+      if (multicaConnection === undefined) return { ok: false, error: '没有可用的 Multica 连接' }
+      const open = await listMyOpenIssues(multicaConnection, {})
+      const tracker = state.multicaTasks instanceof Map ? state.multicaTasks : new Map()
+      const rows = open.map((issue) => {
+        const entry = tracker.get(issue.id) ?? { state: 'pending', at: 0 }
+        return {
+          taskId: issue.id,
+          identifier: issue.identifier,
+          title: issue.title,
+          status: issue.status,
+          due: issue.due_date ?? '',
+          localState: entry.state,
+          at: entry.at ?? 0,
+          sessionId: entry.sessionId ?? '',
+        }
+      })
+      rows.sort((a, b) => {
+        const rank = { pending: 0, done: 1, dismissed: 2, baseline: 3, closed: 4 }
+        const diff = (rank[a.localState] ?? 9) - (rank[b.localState] ?? 9)
+        if (diff !== 0) return diff
+        return (b.at ?? 0) - (a.at ?? 0)
+      })
+      const summary = {
+        total: rows.length,
+        pending: rows.filter((row) => row.localState === 'pending').length,
+        done: rows.filter((row) => row.localState === 'done').length,
+        dismissed: rows.filter((row) => row.localState === 'dismissed').length,
+      }
+      return { ok: true, rows, summary }
+    } catch (error) {
+      return { ok: false, error: `${error?.message ?? error}` }
+    }
+  }
+
   const multicaDetail = async (taskId) => {
     try {
       if (multicaConnection === undefined) return { ok: false, error: '没有可用的 Multica 连接' }
@@ -1108,6 +1145,14 @@ export async function apply(ctx, config = {}) {
 
       const sessionId = wanted !== '' ? wanted : multicaDefaultSession()
       const delivered = await deliverTask(ctx, issue, { sessionId })
+      if (state.multicaTasks instanceof Map) {
+        state.multicaTasks.set(issue.id, {
+          state: 'done',
+          at: Date.now(),
+          sessionId: delivered.sessionId,
+          sessionLabel: '',
+        })
+      }
       const label = multicaRoutes().find((route) => route.id === delivered.sessionId)?.label ?? ''
 
       let note = ''
@@ -1127,13 +1172,15 @@ export async function apply(ctx, config = {}) {
 
   const multicaDismiss = async (body) => {
     const taskId = typeof body?.taskId === 'string' ? body.taskId : ''
-    if (taskId !== '' && state.multicaSeen instanceof Set) state.multicaSeen.add(taskId)
+    if (taskId !== '' && state.multicaTasks instanceof Map) {
+      state.multicaTasks.set(taskId, { state: 'dismissed', at: Date.now() })
+    }
     return { ok: true }
   }
 
   const registerApi = (server) => {
     if (server === undefined || server === null) return
-    const handler = createApiHandler(ctx, state, { peerSnapshot, peerOps, multicaOpen, multicaDismiss, multicaDetail })
+    const handler = createApiHandler(ctx, state, { peerSnapshot, peerOps, multicaOpen, multicaDismiss, multicaDetail, multicaTasks })
     ctx.effect(() => server.register({ kind: 'prefix', path: API_PREFIX, handler }))
   }
 
