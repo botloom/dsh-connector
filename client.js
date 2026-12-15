@@ -2479,8 +2479,8 @@ window.__ModuleLoader__.load({
           const [sRes, wRes] = await Promise.all([request('/sessions?limit=500'), request('/workspaces')])
           setSessions(Array.isArray(sRes?.sessions) ? sRes.sessions : [])
           setWorkspaces(Array.isArray(wRes?.workspaces) ? wRes.workspaces : [])
-        } catch {
-          /* 忽略 */
+        } catch (err) {
+          console.warn('[ws-connections] 会话/工作区加载失败', err)
         }
       }
 
@@ -2500,6 +2500,8 @@ window.__ModuleLoader__.load({
         setError('')
         setTarget(item.defaultSessionId ?? '')
         setNewCwd('')
+        // 打开时同步刷新一次，避免会话列表是旧的
+        await refreshSessions()
         try {
           const payload = await request(`/multica/detail?taskId=${encodeURIComponent(item.taskId)}`)
           if (payload?.ok === true) {
@@ -2584,13 +2586,12 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
+      // 会话/工作区必须在组件挂载时就加载：现在没有独立面板，panel 永远是 false
       useEffect(() => {
-        if (!panel) return undefined
         refreshSessions()
-        refreshTasks()
-        const timer = setInterval(refreshTasks, 10000)
+        const timer = setInterval(refreshTasks, 15000)
         return () => clearInterval(timer)
-      }, [panel])
+      }, [])
 
       useEffect(() => {
         if (detail === null) return undefined
