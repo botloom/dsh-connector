@@ -326,7 +326,7 @@ window.__ModuleLoader__.load({
   .wsc-picker-value{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .wsc-picker-caret{width:0;height:0;flex-shrink:0;border-left:4px solid transparent;
   border-right:4px solid transparent;border-top:5px solid #8e8e93;}
-  .wsc-picker-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:10;
+  .wsc-picker-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;
   border-radius:12px;overflow:hidden;
   background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--wsc-hair);
   box-shadow:0 16px 40px -8px rgba(0,0,0,.34),0 2px 8px rgba(0,0,0,.12);
@@ -351,23 +351,6 @@ window.__ModuleLoader__.load({
   color:var(--dsw-alias-label-secondary,#6e6e73);}
 
   /* ---- Multica 任务面板 / 详情 ---- */
-  .wsc-multica-fab{position:fixed;right:20px;bottom:20px;z-index:2147483050;width:44px;height:44px;
-  border-radius:50%;border:1px solid var(--wsc-hair);cursor:pointer;display:grid;place-items:center;
-  background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1d1d1f);
-  box-shadow:0 8px 24px rgba(0,0,0,.22);transition:transform .15s ease;}
-  .wsc-multica-fab:hover{transform:scale(1.06);}
-  .wsc-multica-fab-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;
-  border-radius:9px;background:#ff3b30;color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center;}
-  .wsc-panel{width:min(860px,94vw);max-height:min(660px,86vh);display:flex;flex-direction:column;
-  border-radius:18px;overflow:hidden;position:relative;
-  background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1d1d1f);
-  border:1px solid var(--wsc-hair);box-shadow:0 32px 80px -12px rgba(0,0,0,.4);
-  animation:wsc-modal-in .28s cubic-bezier(.32,.72,0,1);}
-  .wsc-panel-head{position:relative;padding:20px 56px 14px 22px;border-bottom:1px solid var(--wsc-hair);}
-  .wsc-panel-title{font-size:17px;font-weight:600;letter-spacing:-.022em;}
-  .wsc-panel-sub{margin-top:4px;font-size:12px;color:var(--dsw-alias-label-secondary,#6e6e73);}
-  .wsc-panel-body{flex:1;overflow:auto;padding:8px 12px 16px;}
-  .wsc-panel-empty{padding:40px;text-align:center;color:var(--dsw-alias-label-secondary,#6e6e73);font-size:13px;}
   .wsc-task-table{width:100%;border-collapse:collapse;font-size:12.5px;}
   .wsc-task-table th{text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;
   letter-spacing:.04em;color:var(--dsw-alias-label-secondary,#6e6e73);padding:8px 10px;}
@@ -378,6 +361,9 @@ window.__ModuleLoader__.load({
   .wsc-task-state[data-tone="warn"]{background:rgba(255,159,10,.18);color:#a05a00;}
   .wsc-task-state[data-tone="muted"]{background:rgba(120,120,128,.16);color:#6e6e73;}
   .wsc-task-open{border:0;background:transparent;color:#0a84ff;cursor:pointer;font:inherit;font-size:12px;}
+  .wsc-task-sub{font-size:11px;color:var(--dsw-alias-label-secondary,#6e6e73);}
+  .wsc-card-note{margin-left:auto;font-size:11px;color:var(--dsw-alias-label-secondary,#6e6e73);}
+
   .wsc-winsheet{width:min(720px,92vw);max-height:min(720px,88vh);display:flex;flex-direction:column;
   border-radius:18px;overflow:hidden;position:relative;
   background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1d1d1f);
@@ -386,7 +372,7 @@ window.__ModuleLoader__.load({
   .wsc-winsheet-head{position:relative;padding:20px 56px 14px 22px;border-bottom:1px solid var(--wsc-hair);}
   .wsc-winsheet-title{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.35;}
   .wsc-winsheet-sub{margin-top:4px;font-size:12px;color:var(--dsw-alias-label-secondary,#6e6e73);}
-  .wsc-winsheet-body{flex:1;overflow:auto;padding:16px 22px;}
+  .wsc-winsheet-body{flex:1;overflow:visible;padding:16px 22px;min-height:0;display:flex;flex-direction:column;gap:0;}
   .wsc-winsheet-section{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
   color:var(--dsw-alias-label-secondary,#6e6e73);margin:16px 0 8px;}
   .wsc-winsheet-section:first-child{margin-top:0;}
@@ -432,12 +418,15 @@ window.__ModuleLoader__.load({
   .wsc-modal-error{margin-top:12px;padding:9px 12px;border-radius:10px;font-size:12.5px;
   background:rgba(255,59,48,.1);color:#ff3b30;}
   .wsc-modal-actions{display:flex;gap:10px;padding:20px 22px 20px;flex-shrink:0;}
-  .wsc-modal-actions .wsc-btn-cancel{flex:1;height:40px;border-radius:11px;border:.5px solid var(--wsc-hair);
+  .wsc-btn-cancel,.wsc-modal-actions .wsc-btn-cancel{display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;flex:1;height:44px;padding:0 18px;border-radius:12px;border:0;
+  background:var(--dsw-alias-fill-2, rgba(118,118,128,.16));
   background:var(--wsc-fill,var(--dsw-alias-bg-layer-2,rgba(120,120,128,.12)));font-family:inherit;
   font-size:15px;font-weight:500;letter-spacing:-.01em;color:inherit;cursor:pointer;
   transition:background .15s ease,transform .1s ease;}
   .wsc-modal-actions .wsc-btn-cancel:hover{background:rgba(120,120,128,.2);}
-  .wsc-modal-actions .wsc-btn-primary{flex:1.4;height:40px;border-radius:11px;border:0;
+  .wsc-btn-primary,.wsc-modal-actions .wsc-btn-primary{display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;flex:1.4;height:44px;padding:0 20px;border-radius:12px;border:0;
   background:#0a84ff;color:#fff;font-family:inherit;font-size:15px;font-weight:590;letter-spacing:-.01em;
   cursor:pointer;transition:background .15s ease,transform .1s ease;}
   .wsc-modal-actions .wsc-btn-primary:hover{background:#0077ed;}
@@ -1260,7 +1249,7 @@ window.__ModuleLoader__.load({
     /* 连接详情（纯管理，不执行）                                            */
     /* ------------------------------------------------------------------ */
 
-    function Detail({ conn, manifest, status, peers, onCopyPeer, onToast, onTest, onEdit, onRemove, onToggle }) {
+    function Detail({ conn, manifest, status, peers, tasks, onCopyPeer, onToast, onTest, onEdit, onRemove, onToggle }) {
       const cat = categoryOf(manifest)
       const [testing, setTesting] = useState(false)
       const state = status?.[conn.name]
@@ -1424,6 +1413,10 @@ window.__ModuleLoader__.load({
             ),
           ),
         ),
+
+        conn.kind === 'multica' || conn.kind === 'dsh'
+          ? h(TaskListCard, { kind: conn.kind, data: tasks })
+          : null,
 
         conn.kind === 'dsh'
           ? h(PeerCard, {
@@ -1786,6 +1779,7 @@ window.__ModuleLoader__.load({
       const [toast, setToast] = useState(null)
       const [menu, setMenu] = useState(null)
       const [peerData, setPeerData] = useState(null)
+      const [multicaTaskData, setMulticaTaskData] = useState(null)
       const searchRef = useRef(null)
 
       const notify = useCallback((message) => {
@@ -1819,6 +1813,24 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         load()
       }, [load])
+
+      useEffect(() => {
+        let alive = true
+        const tick = async () => {
+          try {
+            const payload = await request('/multica/tasks')
+            if (alive) setMulticaTaskData(payload)
+          } catch (error) {
+            if (alive) setMulticaTaskData({ ok: false, error: `${error?.message ?? error}` })
+          }
+        }
+        tick()
+        const timer = setInterval(tick, 15000)
+        return () => {
+          alive = false
+          clearInterval(timer)
+        }
+      }, [])
 
       useEffect(() => {
         let alive = true
@@ -2089,6 +2101,7 @@ window.__ModuleLoader__.load({
           manifest,
           status,
           peers: peerData,
+          tasks: multicaTaskData,
           onToast: notify,
           onCopyPeer: copyPeer,
           onTest: testOne,
@@ -2266,6 +2279,103 @@ window.__ModuleLoader__.load({
         },
         h(Glyph, { name: 'plug', size: 15 }),
         typeof count === 'number' && count > 0 ? h('span', null, String(count)) : null,
+      )
+    }
+
+    /** 连接详情页里的「任务」卡片：Multica 与 DSH 节点共用 */
+    function TaskListCard({ kind, data, onOpen }) {
+      if (data === null || data === undefined) return null
+      const rows = Array.isArray(data.rows) ? data.rows : []
+      const summary = data.summary ?? null
+      const title = kind === 'multica' ? 'Multica 任务' : '跨机任务'
+
+      return h(
+        'div',
+        { className: 'wsc-card' },
+        h(
+          'div',
+          { className: 'wsc-card-head' },
+          h(Glyph, { name: 'layers', size: 14, color: T.dim }),
+          h('span', { className: 'wsc-card-title' }, title),
+          summary
+            ? h(
+                'span',
+                { className: 'wsc-card-note' },
+                `共 ${summary.total} · 待处理 ${summary.pending} · 已执行 ${summary.done}${summary.dismissed > 0 ? ` · 已忽略 ${summary.dismissed}` : ''}`,
+              )
+            : null,
+        ),
+        h(
+          'div',
+          { className: 'wsc-card-body' },
+          data.ok !== true
+            ? h('div', { className: 'wsc-card-hint' }, data.error ?? '读取失败')
+            : rows.length === 0
+              ? h('div', { className: 'wsc-card-hint' }, '没有待处理的任务')
+              : h(
+                  'table',
+                  { className: 'wsc-task-table' },
+                  h(
+                    'thead',
+                    null,
+                    h(
+                      'tr',
+                      null,
+                      h('th', null, '编号'),
+                      h('th', null, '标题'),
+                      h('th', null, '执行情况'),
+                      h('th', null, ''),
+                    ),
+                  ),
+                  h(
+                    'tbody',
+                    null,
+                    rows.map((row) => {
+                      const tone =
+                        row.localState === 'done'
+                          ? 'ok'
+                          : row.localState === 'pending'
+                            ? 'warn'
+                            : 'muted'
+                      const label =
+                        row.localState === 'done'
+                          ? '已执行'
+                          : row.localState === 'pending'
+                            ? '待处理'
+                            : row.localState === 'dismissed'
+                              ? '已忽略'
+                              : '已关闭'
+                      return h(
+                        'tr',
+                        { key: row.taskId ?? row.identifier },
+                        h('td', { className: 'wsc-task-id' }, row.identifier ?? ''),
+                        h('td', null, row.title ?? ''),
+                        h(
+                          'td',
+                          null,
+                          h('span', { className: 'wsc-task-state', 'data-tone': tone }, label),
+                          row.status ? h('span', { className: 'wsc-task-sub' }, ` · ${row.status}`) : null,
+                        ),
+                        h(
+                          'td',
+                          null,
+                          onOpen && kind === 'multica'
+                            ? h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  className: 'wsc-task-open',
+                                  onClick: () => onOpen(row),
+                                },
+                                '详情',
+                              )
+                            : null,
+                        ),
+                      )
+                    }),
+                  ),
+                ),
+        ),
       )
     }
 
@@ -2499,108 +2609,6 @@ window.__ModuleLoader__.load({
       }
 
       const summary = tasks.summary
-      const trigger = h(
-        'button',
-        {
-          type: 'button',
-          className: 'wsc-multica-fab',
-          onClick: () => setPanel(true),
-          title: 'Multica 任务',
-        },
-        h(Glyph, { name: 'chat', size: 16 }),
-        summary && summary.pending > 0 ? h('span', { className: 'wsc-multica-fab-badge' }, String(summary.pending)) : null,
-      )
-
-      const panelNode =
-        panel === false
-          ? null
-          : h(
-              'div',
-              { className: 'wsc-mask', onClick: () => setPanel(false) },
-              h(
-                'div',
-                { className: 'wsc-panel', onClick: (event) => event.stopPropagation() },
-                h(
-                  'div',
-                  { className: 'wsc-panel-head' },
-                  h('div', { className: 'wsc-panel-title' }, 'Multica 任务'),
-                  summary
-                    ? h(
-                        'div',
-                        { className: 'wsc-panel-sub' },
-                        `共 ${summary.total} · 待处理 ${summary.pending} · 已执行 ${summary.done} · 已忽略 ${summary.dismissed}`,
-                      )
-                    : null,
-                  h(
-                    'button',
-                    { type: 'button', className: 'wsc-modal-close', onClick: () => setPanel(false) },
-                    '×',
-                  ),
-                ),
-                h(
-                  'div',
-                  { className: 'wsc-panel-body' },
-                  tasks.rows.length === 0
-                    ? h('div', { className: 'wsc-panel-empty' }, '没有派给你的任务')
-                    : h(
-                        'table',
-                        { className: 'wsc-task-table' },
-                        h(
-                          'thead',
-                          null,
-                          h(
-                            'tr',
-                            null,
-                            h('th', null, '编号'),
-                            h('th', null, '标题'),
-                            h('th', null, '状态'),
-                            h('th', null, '执行情况'),
-                            h('th', null, ''),
-                          ),
-                        ),
-                        h(
-                          'tbody',
-                          null,
-                          tasks.rows.map((row) => {
-                            const label = stateLabel(row)
-                            return h(
-                              'tr',
-                              { key: row.taskId },
-                              h('td', { className: 'wsc-task-id' }, row.identifier),
-                              h('td', null, row.title),
-                              h('td', null, row.status),
-                              h(
-                                'td',
-                                null,
-                                h('span', { className: 'wsc-task-state', 'data-tone': label.tone }, label.text),
-                              ),
-                              h(
-                                'td',
-                                null,
-                                h(
-                                  'button',
-                                  {
-                                    type: 'button',
-                                    className: 'wsc-task-open',
-                                    onClick: () =>
-                                      open({
-                                        taskId: row.taskId,
-                                        identifier: row.identifier,
-                                        title: row.title,
-                                        due: row.due,
-                                        status: row.status,
-                                      }),
-                                  },
-                                  '详情',
-                                ),
-                              ),
-                            )
-                          }),
-                        ),
-                      ),
-                ),
-              ),
-            )
 
       const detailNode =
         detail === null
@@ -2693,7 +2701,6 @@ window.__ModuleLoader__.load({
       return h(
         React.Fragment,
         null,
-        trigger,
         items.length === 0
           ? null
           : h(
@@ -2737,7 +2744,6 @@ window.__ModuleLoader__.load({
                 ),
               ),
             ),
-        panelNode,
         detailNode,
       )
     }
